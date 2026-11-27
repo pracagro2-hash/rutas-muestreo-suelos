@@ -625,6 +625,7 @@
         : `<button class="btn primario" id="bRealizado">✓ Marcar como realizado</button>
            <div class="botones-dobles"><button class="btn borde" id="bBorrador">Guardar borrador</button>
            <button class="btn alerta" id="bInconv">! Reportar inconveniente</button></div>`}
+      <button class="btn bit-btn" id="bLabor">Inicio de labor</button>
       <button class="btn morado" id="bNavegar">${iconoManiobra("leve-derecha")} Navegar a este punto desde mi ubicación</button>
       <div class="botones-dobles">
         <a class="btn borde" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=driving">Google Maps</a>
@@ -636,6 +637,7 @@
         ${r.actualizado_en ? `Última modificación: ${fechaHora(r.actualizado_en)}${r.actualizado_por ? " por " + esc(r.actualizado_por) : ""}.` : ""}</p>`;
     $("#cerrarFicha").onclick = cerrarFicha;
     $("#bNavegar").onclick = () => iniciarNavegacion({ tipo: "punto", id: p.id });
+    $("#bLabor").onclick = () => { if (window.Bitacora) Bitacora.preguntarLabor(p.id); };
     $("#bCentrar").onclick =() => { cerrarFicha(); mostrarVista("mapa"); seguir = false; pintarBotonGps(); mapa.setView([p.lat, p.lon], 17); };
     $("#ficha").querySelectorAll(".estados button").forEach((b) => { b.onclick = () => cambiarEstado(b.dataset.estado); });
     if ($("#bEditar")) $("#bEditar").onclick = () => { editando = true; pintarFicha(); };
@@ -1095,6 +1097,7 @@
       portada: '<path d="M4 11 12 4.5l8 6.5"/><path d="M6 9.5V19a1 1 0 0 0 1 1h3.5v-5.5h3V20H17a1 1 0 0 0 1-1V9.5"/>',
     };
     $("#vistaMas .contenido").innerHTML = `<h2>Más opciones</h2>
+      <div id="bitacoraMas"></div>
       <h3>Punto de salida y regreso</h3>
       <p class="nota">Cada opción tiene su propio plan de rutas por día, calculado desde ese punto. Los días ya realizados no cambian.</p>
       <div class="salidas">${tarjSalida("ingenio", LOGO_ING || "cenicana", `Ingenio ${META.nombre}`)}${tarjSalida("cenicana", "cenicana", "Cenicaña")}</div>
@@ -1183,6 +1186,7 @@
       el.textContent = n ? `${ts.length} tramo(s) · ${n} ubicaciones · ${coma(km)} km en este celular (hoy o pendientes de subir). Los días anteriores ya subidos quedan guardados en la base de datos y se borran del celular para no ocupar memoria. El recorrido se graba mientras la ubicación (triángulo) está activa y la pantalla encendida.`
         : "Sin recorrido pendiente en este celular: lo grabado ya está en la base de datos. Se graba automáticamente al activar la ubicación con el botón del triángulo.";
     });
+    if (window.Bitacora) Bitacora.pintarResumen($("#bitacoraMas"));
     on("#bInstalar", async () => { eventoInstalar.prompt(); eventoInstalar = null; pintarMas(); });
     on("#bBorrar", async () => {
       const pendientes = Object.values(REG).filter((r) => r.pendiente_sync).length;
@@ -1280,6 +1284,8 @@
     pintarMapa(true); pintarAvance(); pintarBotonGps();
     cargarRecorridoDeHoy().catch(() => {});
     Sync.iniciar(ING, recargarRegistros, pintarEstadoSync);
+    if (window.Bitacora) Bitacora.iniciar({ ing: ING, nombreIngenio: META.nombre, usuario: usuarioActual, toast,
+      alCambiar: () => { const el = $("#bitacoraMas"); if (el) Bitacora.pintarResumen(el); } });
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
       navigator.serviceWorker.register("sw.js").catch((e) => console.warn("Service worker:", e));
       // La red vial para navegar se descarga en segundo plano: así queda guardada para usarla sin señal en campo

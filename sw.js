@@ -6,7 +6,7 @@
  * - Base de datos (Supabase): nunca se guarda en caché.
  * Al publicar cambios en el código, incremente VERSION para que los celulares descarguen la versión nueva.
  */
-const VERSION = "rutas-muestreo-v26c-2026-11-14";
+const VERSION = "rutas-muestreo-v27-bitacora-2026-11-26";
 const CACHE_APP = `app-${VERSION}`;
 const CACHE_TESELAS = "teselas-mapa";
 const CACHE_BASE = "mapa-base-s2-v1";   // mapa base Sentinel-2 sin internet (lo llena la aplicación; no se borra al actualizar)
@@ -14,7 +14,7 @@ const MAX_TESELAS = 4000;
 const INGENIOS = ["incauca", "manuelita", "providencia", "castilla"];
 const NUCLEO = [
   "./", "index.html", "manifest.webmanifest",
-  "app/app.css", "app/app.js", "app/config.js", "app/logica.js", "app/almacen.js", "app/sync.js", "app/navegacion.js",
+  "app/app.css", "app/app.js", "app/config.js", "app/logica.js", "app/almacen.js", "app/sync.js", "app/navegacion.js", "app/bitacora.js",
   "app/iconos/icono-192.png", "app/iconos/icono-512.png",
   "app/logos/cenicana.png", "app/logos/incauca.png", "app/logos/manuelita.png", "app/logos/castilla.png", "app/logos/providencia.png",
   ...INGENIOS.flatMap((i) => [`${i}.html`, `data/${i}.js`, `rutas_${i}.kml`]),

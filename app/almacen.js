@@ -6,7 +6,7 @@
 (function (global) {
   "use strict";
   const NOMBRE_BD = "rutas_muestreo_suelos";
-  const VERSION_BD = 2;   // v2: almacén "recorrido" (ubicaciones GPS registradas en campo)
+  const VERSION_BD = 3;   // v2: almacén "recorrido" (ubicaciones GPS); v3: almacén "labores" (bitácora de labores)
   let bdPromesa = null, conexion = null;
   function olvidar(bd) {
     if (!bd || bd === conexion) { bdPromesa = null; conexion = null; }
@@ -29,6 +29,9 @@
         }
         if (!bd.objectStoreNames.contains("recorrido")) {
           bd.createObjectStore("recorrido", { keyPath: "id", autoIncrement: true }).createIndex("ingenio", "ingenio");
+        }
+        if (!bd.objectStoreNames.contains("labores")) {
+          bd.createObjectStore("labores", { keyPath: "id" });
         }
       };
       let resuelta = false;
@@ -153,6 +156,19 @@
         const claves = await req(t.objectStore("recorrido").index("ingenio").getAllKeys(ingenio));
         for (const k of claves) t.objectStore("recorrido").delete(k);
       });
+    },
+
+    /** Bitácora: jornada o labor {id, tipo, ingenio, punto_id, labor, nota, inicio, fin, duracion_s, ...}. */
+    guardarLabor(l) {
+      return tx(["labores"], "readwrite", (t) => { t.objectStore("labores").put(l); return l; });
+    },
+
+    labores() {
+      return tx(["labores"], "readonly", (t) => req(t.objectStore("labores").getAll()));
+    },
+
+    borrarLabores(ids) {
+      return tx(["labores"], "readwrite", (t) => { const s = t.objectStore("labores"); ids.forEach((k) => s.delete(k)); });
     },
 
     /** Borra los datos locales de un ingenio (solo registros sin sincronizar se pierden; se pide confirmación en la interfaz). */

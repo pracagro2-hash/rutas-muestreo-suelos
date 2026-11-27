@@ -132,6 +132,24 @@
     }
   }
 
+  /** Sube la bitácora de labores (tabla labores_campo). Lo ya subido y terminado de días anteriores se borra del celular. */
+  async function subirLabores() {
+    const pend = (await Almacen.labores()).filter((l) => l.pendiente_sync);
+    for (const l of pend) {
+      const { error } = await cliente.from("labores_campo").upsert({
+        id: l.id, tipo: l.tipo, ingenio: l.ingenio, punto_id: l.punto_id || null, labor: l.labor, nota: l.nota || "",
+        meta_puntos: l.meta_puntos ?? null, inicio: l.inicio, fin: l.fin || null, duracion_s: l.duracion_s ?? null,
+        observacion_cierre: l.observacion_cierre || "", lat: l.lat ?? null, lon: l.lon ?? null, responsable: l.responsable || null,
+      }, { onConflict: "id" });
+      if (error) throw error;
+      const actual = (await Almacen.labores()).find((x) => x.id === l.id);
+      if (actual && (actual.fin || null) === (l.fin || null)) await Almacen.guardarLabor(Object.assign({}, actual, { pendiente_sync: false }));
+    }
+    const hoy = new Date().toDateString();
+    const viejas = (await Almacen.labores()).filter((l) => !l.pendiente_sync && l.fin && new Date(l.inicio).toDateString() !== hoy).map((l) => l.id);
+    if (viejas.length) await Almacen.borrarLabores(viejas);
+  }
+
   async function sincronizar() {
     if (!configurado || !cliente || !sesion || !autorizado || !navigator.onLine || sincronizando) { await avisarEstado(); return; }
     sincronizando = true;
@@ -145,6 +163,7 @@
       }
       await bajarCambios();
       try { await subirRecorridos(); } catch (e) { console.warn("Recorrido GPS:", e.message || e); }   // no detiene la sincronización de los puntos
+      try { await subirLabores(); } catch (e) { console.warn("Bitácora:", e.message || e); }
       ultimoError = "";
     } catch (e) {
       ultimoError = e.message || String(e);

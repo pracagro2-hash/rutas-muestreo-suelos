@@ -404,3 +404,64 @@ body.navegando .fabs { top: calc(var(--alto-cab) + 16px); }
 .aviso.conexion.on::before { background: #00B574; }
 .aviso.conexion.off { background: #FDEAF3; border: 1px solid var(--magenta); color: #A3195E; }
 .aviso.conexion.off::before { background: var(--magenta); }
+
+/* ---------- Bitácora de labores (bienvenida del día y cronómetro) ---------- */
+#bitVelo { position: fixed; inset: 0; z-index: 2000; background: rgba(30, 20, 45, .45); opacity: 0; transition: opacity .2s; }
+#bitVelo.on { opacity: 1; }
+#bitHoja { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2001; max-height: 92vh; overflow-y: auto; background: #fff;
+  border-radius: 20px 20px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 24px rgba(94,45,145,.25);
+  transform: translateY(100%); transition: transform .25s ease-out; }
+#bitHoja.on { transform: translateY(0); }
+@media (min-width: 900px) { #bitHoja { left: 50%; right: auto; width: 520px; margin-left: -260px; bottom: 24px; border-radius: 20px; } }
+#bitHoja h2 { font-size: 19px; color: var(--morado); margin: 0; }
+#bitHoja h3 { font-size: 15px; color: var(--morado); margin: 16px 0 8px; }
+#bitHoja .btn { margin-top: 8px; }
+#bitHoja .btn:disabled { opacity: .45; box-shadow: none; }
+.bit-cab { display: flex; align-items: center; gap: 12px; }
+.bit-cab img { width: 46px; height: 46px; object-fit: contain; border-radius: 12px; background: var(--lila); padding: 6px; }
+.bit-cab small { display: block; color: #6B6B6B; font-size: 13px; margin-top: 2px; }
+.bit-titulo { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.bit-titulo .cerrar { border: none; background: var(--lila); color: var(--morado); width: 36px; height: 36px; border-radius: 50%; font-size: 22px; }
+.bit-frase { margin-top: 14px; background: var(--morado); color: #fff; border-radius: 14px; padding: 14px 16px; font-size: 15px; line-height: 1.4; }
+.bit-frase span { display: block; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; opacity: .8; margin-bottom: 4px; }
+.bit-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.bit-chip { border: 2px solid var(--gris); background: #fff; color: var(--texto); border-radius: 22px; padding: 9px 14px; font-size: 14px; min-height: 42px; }
+.bit-chip.on { border-color: var(--morado); background: var(--lila-fuerte); color: var(--morado); font-weight: 600; }
+.bit-resumen { display: grid; gap: 2px; background: var(--lila); border-radius: 14px; padding: 14px; margin: 6px 0 12px; }
+.bit-resumen b { color: var(--morado); font-size: 16px; }
+.bit-resumen span { color: #6B6B6B; font-size: 13px; }
+.bit-resumen strong { font-size: 28px; color: var(--morado); margin-top: 4px; }
+.btn.bit-btn { background: var(--lila-fuerte); color: var(--morado); border: 2px solid var(--morado); font-weight: 600; }
+#bitCrono { position: fixed; left: 10px; right: 10px; top: calc(var(--alto-cab) + 8px); z-index: 1100; display: flex; align-items: center; gap: 10px;
+  background: #fff; border: 2px solid var(--morado); border-radius: 16px; padding: 8px 8px 8px 12px; box-shadow: var(--sombra); }
+@media (min-width: 900px) { #bitCrono { left: auto; width: 420px; } }
+.bit-punto { width: 12px; height: 12px; border-radius: 50%; background: #EC3D96; flex: none; animation: bitLatido 1.2s infinite; }
+@keyframes bitLatido { 50% { opacity: .3; } }
+.bit-txt { flex: 1; min-width: 0; display: grid; }
+.bit-txt b { color: var(--morado); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bit-txt small { color: #6B6B6B; font-size: 12px; }
+.bit-reloj { font-variant-numeric: tabular-nums; font-size: 20px; font-weight: 700; color: var(--morado); }
+#bitParar { border: none; background: var(--morado); color: #fff; border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+.bit-dia .bit-jornada { display: grid; background: var(--lila); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
+.bit-dia .bit-jornada span { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: #6B6B6B; }
+.bit-dia .bit-jornada b { color: var(--morado); }
+.bit-dia .bit-jornada small { color: #6B6B6B; }
+.bit-tabla { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 8px; }
+.bit-tabla th { background: var(--morado); color: #fff; text-align: left; padding: 6px 8px; font-weight: 600; }
+.bit-tabla td { padding: 6px 8px; border-bottom: 1px solid var(--gris); }
+.bit-tabla tbody tr:nth-child(even) td { background: var(--lila); }
+.bit-totales { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.bit-totales span { display: grid; background: var(--lila); border-radius: 10px; padding: 6px 10px; font-size: 12px; color: #6B6B6B; }
+.bit-totales b { color: var(--morado); font-size: 14px; }
+.bit-dia .btn { margin-top: 8px; }
+.bit-sub { color: #6B6B6B; font-size: 13px; margin: -2px 0 10px; }
+.bit-enlace { display: block; width: 100%; margin-top: 6px; background: none; border: none; color: #6B6B6B; font-size: 14px; padding: 10px; }
+.bit-frase { font-style: italic; }
+.bit-horas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+.bit-horas small { display: block; font-size: 11px; color: #6B6B6B; text-transform: uppercase; letter-spacing: .04em; }
+.bit-horas b { font-size: 17px; color: var(--morado); }
+.bit-plan { font-size: 14px; margin: 0 0 10px; }
+.bit-plan b { color: var(--morado); }
+.bit-plan span { color: #6B6B6B; }
+.bit-tabla td small { display: block; color: #6B6B6B; font-size: 11px; }
+.bit-frase { margin-bottom: 16px; }
