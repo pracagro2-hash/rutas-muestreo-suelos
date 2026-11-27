@@ -211,15 +211,23 @@
           ${labores.map((l) => `<tr><td>${esc(l.labor)}${l.punto_id ? `<small>${esc(l.punto_id)}</small>` : ""}</td><td>${hora(l.inicio)}</td><td>${l.fin ? hora(l.fin) : "—"}</td><td>${l.fin ? duracion(l.duracion_s) : "en curso"}</td></tr>`).join("")}
           </tbody></table><p class="nota">Tiempo total: <b>${duracion(total)}</b></p>`
           : `<p class="nota">Aún no hay labores registradas hoy.</p>`}
-        <div class="botones-dobles">
-          <button class="btn borde" id="bitOtra">Inicio de labor</button>
-          <button class="btn borde" id="${jornada ? "bitCsv" : "bitAbrirDia"}">${jornada ? "Exportar (CSV)" : "Registrar plan"}</button>
-        </div>
+        <button class="btn borde" id="${jornada ? "bitCsv" : "bitAbrirDia"}">${jornada ? "Exportar bitácora (CSV)" : "Registrar plan del día"}</button>
       </section>`;
     const on = (s, f) => { const b = contenedor.querySelector(s); if (b) b.onclick = f; };
-    on("#bitOtra", () => preguntarLabor(null));
     on("#bitAbrirDia", () => bienvenida(true));
     on("#bitCsv", exportarCsv);
+  }
+
+  /** Botón de labor en la ficha del punto: «Inicio de labor» o, si hay una en curso, «Término de labor». */
+  async function botonPunto(el, puntoId) {
+    if (!el) return;
+    const l = await activa();
+    el.innerHTML = l
+      ? `<button type="button" class="labor-btn activa" id="bitPuntoBtn"><span class="bit-punto" aria-hidden="true"></span>
+          <span class="labor-txt"><b>Término de labor</b><small>${esc(l.labor)}${l.punto_id ? " · " + esc(l.punto_id) : ""} · inicio ${hora(l.inicio)}</small></span></button>`
+      : `<button type="button" class="labor-btn" id="bitPuntoBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm.5-13H11v6l5.2 3.2.8-1.3-4.5-2.7z"/></svg>
+          <span class="labor-txt"><b>Inicio de labor</b><small>Registra la labor y el tiempo en este punto</small></span></button>`;
+    el.querySelector("#bitPuntoBtn").onclick = () => (l ? finalizarLabor() : preguntarLabor(puntoId));
   }
 
   async function exportarCsv() {
@@ -242,7 +250,7 @@
       setTimeout(() => { try { bienvenida(false); } catch (e) { console.warn("Bitácora:", e); } }, 700);
       document.addEventListener("visibilitychange", () => { if (!document.hidden) { pintarCronometro(); bienvenida(false); } });
     },
-    preguntarLabor, finalizarLabor, pintarResumen, bienvenida,
+    preguntarLabor, finalizarLabor, pintarResumen, bienvenida, botonPunto,
     activa,
   };
 })(window);

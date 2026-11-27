@@ -606,15 +606,11 @@
       <div class="estados" role="group" aria-label="Estado">
         ${Object.entries(E).map(([k, v]) => `<button data-estado="${k}" class="${e === k ? "on" : ""}" style="background:${v.suave};border-color:${e === k ? v.color : "transparent"};color:${k === "pendiente" ? "#4A4A4A" : v.color}" title="${bloqueado && k !== e ? "Cambiar el estado (se pedirá confirmación)" : v.etiqueta}">${circuloEstado(k, 28)}<span>${v.etiqueta}</span></button>`).join("")}
       </div>
+      <div id="laborPunto"></div>
       <fieldset id="formPunto" ${bloqueado ? "disabled" : ""}>
         <div class="campo"><label for="fFecha">Fecha y hora del muestreo</label><input id="fFecha" type="datetime-local" value="${fechaLocal}"></div>
         <div class="campo"><label for="fResp">Responsable</label><input id="fResp" list="listaResp" value="${esc(r.responsable || usuarioActual())}" placeholder="Nombre de quien muestrea">
           <datalist id="listaResp">${responsables.map((n) => `<option value="${esc(n)}">`).join("")}</datalist></div>
-        <div class="botones-dobles">
-          <div class="campo"><label for="fProf">Profundidad</label><select id="fProf"><option value="">—</option>
-            ${(C.PROFUNDIDADES || []).map((x) => `<option ${r.profundidad === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></div>
-          <div class="campo"><label for="fHum">Humedad del suelo (%)</label><input id="fHum" type="number" inputmode="decimal" min="0" max="100" step="0.1" value="${r.humedad_suelo ?? ""}"></div>
-        </div>
         <div class="campo"><label for="fObs">Observaciones</label><textarea id="fObs" placeholder="Condiciones del sitio, novedades…">${esc(r.observaciones)}</textarea></div>
         <div class="campo"><label for="fFotos">Fotografías (${(r.fotos || []).length}/${C.FOTOS_MAX_POR_PUNTO || 6})</label>
           <input id="fFotos" type="file" accept="image/*" capture="environment" multiple>
@@ -625,7 +621,6 @@
         : `<button class="btn primario" id="bRealizado">✓ Marcar como realizado</button>
            <div class="botones-dobles"><button class="btn borde" id="bBorrador">Guardar borrador</button>
            <button class="btn alerta" id="bInconv">! Reportar inconveniente</button></div>`}
-      <button class="btn bit-btn" id="bLabor">Inicio de labor</button>
       <button class="btn morado" id="bNavegar">${iconoManiobra("leve-derecha")} Navegar a este punto desde mi ubicación</button>
       <div class="botones-dobles">
         <a class="btn borde" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=driving">Google Maps</a>
@@ -637,7 +632,7 @@
         ${r.actualizado_en ? `Última modificación: ${fechaHora(r.actualizado_en)}${r.actualizado_por ? " por " + esc(r.actualizado_por) : ""}.` : ""}</p>`;
     $("#cerrarFicha").onclick = cerrarFicha;
     $("#bNavegar").onclick = () => iniciarNavegacion({ tipo: "punto", id: p.id });
-    $("#bLabor").onclick = () => { if (window.Bitacora) Bitacora.preguntarLabor(p.id); };
+    if (window.Bitacora) Bitacora.botonPunto($("#laborPunto"), p.id);
     $("#bCentrar").onclick =() => { cerrarFicha(); mostrarVista("mapa"); seguir = false; pintarBotonGps(); mapa.setView([p.lat, p.lon], 17); };
     $("#ficha").querySelectorAll(".estados button").forEach((b) => { b.onclick = () => cambiarEstado(b.dataset.estado); });
     if ($("#bEditar")) $("#bEditar").onclick = () => { editando = true; pintarFicha(); };
@@ -678,7 +673,7 @@
     if (resp) localStorage.setItem("rutas_responsable", resp);
     return {
       fecha_hora_muestreo: f ? new Date(f).toISOString() : null, responsable: resp,
-      profundidad: $("#fProf").value, humedad_suelo: $("#fHum").value === "" ? "" : $("#fHum").value,
+      profundidad: reg(seleccionado).profundidad || "", humedad_suelo: reg(seleccionado).humedad_suelo ?? "",   // ya no se piden en campo
       observaciones: $("#fObs").value.trim(),
     };
   }
@@ -1285,7 +1280,8 @@
     cargarRecorridoDeHoy().catch(() => {});
     Sync.iniciar(ING, recargarRegistros, pintarEstadoSync);
     if (window.Bitacora) Bitacora.iniciar({ ing: ING, nombreIngenio: META.nombre, usuario: usuarioActual, toast,
-      alCambiar: () => { const el = $("#bitacoraMas"); if (el) Bitacora.pintarResumen(el); } });
+      alCambiar: () => { const el = $("#bitacoraMas"); if (el) Bitacora.pintarResumen(el);
+        const lp = $("#laborPunto"); if (lp && seleccionado) Bitacora.botonPunto(lp, seleccionado); } });
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
       navigator.serviceWorker.register("sw.js").catch((e) => console.warn("Service worker:", e));
       // La red vial para navegar se descarga en segundo plano: así queda guardada para usarla sin señal en campo
