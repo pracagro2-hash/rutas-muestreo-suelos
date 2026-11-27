@@ -582,7 +582,6 @@
     const finJornada = `${String(Math.floor(minFin / 60) % 24).padStart(2, "0")}:${String(minFin % 60).padStart(2, "0")}`;
     const bloqueado = e === "realizado" && !editando;
     const responsables = Array.from(new Set((C.RESPONSABLES || []).concat(localStorage.getItem("rutas_responsable") || []).filter(Boolean)));
-    const fechaLocal = r.fecha_hora_muestreo ? new Date(new Date(r.fecha_hora_muestreo).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "";
     const conflicto = r.conflicto ? `<div class="aviso conflicto"><b>Otro usuario modificó este punto</b> (${esc(r.conflicto.actualizado_por || "")}, ${fechaHora(r.conflicto.actualizado_en)}):
         estado <b>${esc((E[r.conflicto.estado] || {}).etiqueta || r.conflicto.estado)}</b>${r.conflicto.observaciones ? `, «${esc(r.conflicto.observaciones)}»` : ""}.
         Sus cambios en este celular se conservan hasta que decida:
@@ -602,13 +601,13 @@
         <div><span>Acceso a pie desde la vía</span>≈ ${coma(p.acceso_pie_m, 0)} m</div>
         <div><span>Distancia desde mi ubicación</span><span id="distanciaPunto" style="color:#4A4A4A;font-size:inherit"></span></div>
         <div style="grid-column:1/-1"><span>Coordenadas (WGS84)</span>${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}</div>
+        ${r.fecha_hora_muestreo ? `<div style="grid-column:1/-1"><span>Muestreado</span>${fechaHora(r.fecha_hora_muestreo)}</div>` : ""}
       </div>
       <div class="estados" role="group" aria-label="Estado">
         ${Object.entries(E).map(([k, v]) => `<button data-estado="${k}" class="${e === k ? "on" : ""}" style="background:${v.suave};border-color:${e === k ? v.color : "transparent"};color:${k === "pendiente" ? "#4A4A4A" : v.color}" title="${bloqueado && k !== e ? "Cambiar el estado (se pedirá confirmación)" : v.etiqueta}">${circuloEstado(k, 28)}<span>${v.etiqueta}</span></button>`).join("")}
       </div>
       <div id="laborPunto"></div>
       <fieldset id="formPunto" ${bloqueado ? "disabled" : ""}>
-        <div class="campo"><label for="fFecha">Fecha y hora del muestreo</label><input id="fFecha" type="datetime-local" value="${fechaLocal}"></div>
         <div class="campo"><label for="fResp">Responsable</label><input id="fResp" list="listaResp" value="${esc(r.responsable || usuarioActual())}" placeholder="Nombre de quien muestrea">
           <datalist id="listaResp">${responsables.map((n) => `<option value="${esc(n)}">`).join("")}</datalist></div>
         <div class="campo"><label for="fObs">Observaciones</label><textarea id="fObs" placeholder="Condiciones del sitio, novedades…">${esc(r.observaciones)}</textarea></div>
@@ -618,14 +617,11 @@
       </fieldset>
       ${bloqueado
         ? `<button class="btn borde" id="bEditar">✎ Editar información</button>`
-        : `<button class="btn primario" id="bRealizado">✓ Marcar como realizado</button>
-           <div class="botones-dobles"><button class="btn borde" id="bBorrador">Guardar borrador</button>
-           <button class="btn alerta" id="bInconv">! Reportar inconveniente</button></div>`}
+        : `<button class="btn primario" id="bRealizado">✓ Marcar como realizado</button>`}
       <button class="btn morado" id="bNavegar">${iconoManiobra("leve-derecha")} Navegar a este punto desde mi ubicación</button>
       <div class="botones-dobles">
         <a class="btn borde" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=driving">Google Maps</a>
         <a class="btn borde" target="_blank" rel="noopener" href="https://waze.com/ul?ll=${p.lat},${p.lon}&navigate=yes">Waze</a></div>
-      <button class="btn borde" id="bCentrar">◎ Centrar en el mapa</button>
       <h3 style="font-size:14px;margin:14px 0 6px">Historial de cambios</h3>
       <div class="historial" id="historial">${historialHtml(r.historial)}</div>
       <p class="nota">${r.pendiente_sync && Sync.configurado ? "⏳ Cambios pendientes de sincronizar." : ""}
@@ -633,16 +629,9 @@
     $("#cerrarFicha").onclick = cerrarFicha;
     $("#bNavegar").onclick = () => iniciarNavegacion({ tipo: "punto", id: p.id });
     if (window.Bitacora) Bitacora.botonPunto($("#laborPunto"), p.id);
-    $("#bCentrar").onclick =() => { cerrarFicha(); mostrarVista("mapa"); seguir = false; pintarBotonGps(); mapa.setView([p.lat, p.lon], 17); };
     $("#ficha").querySelectorAll(".estados button").forEach((b) => { b.onclick = () => cambiarEstado(b.dataset.estado); });
     if ($("#bEditar")) $("#bEditar").onclick = () => { editando = true; pintarFicha(); };
     if ($("#bRealizado")) $("#bRealizado").onclick = marcarRealizado;
-    if ($("#bBorrador")) $("#bBorrador").onclick = () => guardar(Object.assign(leerFormulario(), { borrador: true }), "Borrador guardado");
-    if ($("#bInconv")) $("#bInconv").onclick = () => {
-      const datos = leerFormulario();
-      if (!datos.observaciones) { toast("Describa el inconveniente en Observaciones"); $("#fObs").focus(); return; }
-      guardar(Object.assign(datos, { estado: "inconveniente", borrador: false }), "Inconveniente registrado");
-    };
     $("#fFotos").onchange = (ev) => agregarFotos(ev.target.files);
     if ($("#usarMios")) $("#usarMios").onclick = () => resolverConflicto("mios");
     if ($("#usarServidor")) $("#usarServidor").onclick = () => resolverConflicto("servidor");
@@ -668,11 +657,10 @@
     $("#historial").insertAdjacentHTML("beforeend", html);
   }
   function leerFormulario() {
-    const f = $("#fFecha").value;
     const resp = $("#fResp").value.trim();
     if (resp) localStorage.setItem("rutas_responsable", resp);
     return {
-      fecha_hora_muestreo: f ? new Date(f).toISOString() : null, responsable: resp,
+      fecha_hora_muestreo: reg(seleccionado).fecha_hora_muestreo || null, responsable: resp,   // la fecha se pone sola al marcar «Realizado»
       profundidad: reg(seleccionado).profundidad || "", humedad_suelo: reg(seleccionado).humedad_suelo ?? "",   // ya no se piden en campo
       observaciones: $("#fObs").value.trim(),
     };
@@ -695,16 +683,22 @@
     if (!confirm(`¿Está seguro de que ya tomó la muestra en ${seleccionado}?\n\nEl punto quedará como Realizado.`)) return;
     return guardar(Object.assign(leerFormulario(), { estado: "realizado", borrador: false }), "Punto marcado como realizado");
   }
+  // «Con inconvenientes» exige escribir la causa en Observaciones
+  function reportarInconveniente() {
+    const datos = leerFormulario();
+    if (!datos.observaciones) { toast("Escriba el inconveniente en Observaciones y vuelva a tocar «Con inconvenientes»"); $("#fObs").focus(); return; }
+    return guardar(Object.assign(datos, { estado: "inconveniente", borrador: false }), "Inconveniente registrado");
+  }
   function cambiarEstado(estado) {
     const actual = estadoDe(seleccionado);
     if (estado === actual) return;
     if (actual === "realizado") {
       if (!confirm(`¿Está seguro de cambiar ${seleccionado} de "Realizado" a "${E[estado].etiqueta}"?\n\nLos datos registrados se conservan y el cambio queda en el historial.`)) return;
-      if (estado === "inconveniente") { editando = true; pintarFicha(); return $("#bInconv").click(); }
+      if (estado === "inconveniente") { editando = true; pintarFicha(); return reportarInconveniente(); }
       return guardar(Object.assign(leerFormulario(), { estado }), `${seleccionado} ahora está ${E[estado].etiqueta.toLowerCase()}`);
     }
     if (estado === "realizado") return marcarRealizado();
-    if (estado === "inconveniente") return $("#bInconv") ? $("#bInconv").click() : null;
+    if (estado === "inconveniente") return reportarInconveniente();
     return guardar(Object.assign(leerFormulario(), { estado }), `Estado: ${E[estado].etiqueta}`);
   }
   async function resolverConflicto(opcion) {
