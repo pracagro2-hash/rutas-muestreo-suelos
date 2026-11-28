@@ -1116,12 +1116,12 @@
         : sesion ? `<p class="nota">Sesión iniciada: ${esc(sesion.user.email)}${Sync.autorizado ? "" : " — este correo no está autorizado; solicite acceso al coordinador."}</p>
           <button class="opcion" id="bSync">${icoOp(ICO.sync, "verde")}<span>Sincronizar ahora</span></button><button class="opcion" id="bSalir">${icoOp(ICO.salir)}<span>Cerrar sesión</span></button>`
         : `<div class="campo"><label for="correo">Correo autorizado</label><input id="correo" type="email" inputmode="email" autocomplete="email" placeholder="nombre@empresa.com"></div>
-          <div class="campo"><label for="clave">Contraseña</label><input id="clave" type="password" autocomplete="current-password" placeholder="Contraseña de su usuario"></div>
-          <button class="btn morado" id="bClave">Entrar con contraseña</button>
-          <p class="nota" style="text-align:center;margin:4px 0 10px">o, sin contraseña:</p>
-          <button class="btn borde" id="bEntrar">Enviarme un código al correo</button>
-          <div class="campo"><label for="codigo">Código del correo</label><input id="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Escriba aquí el código"></div>
-          <button class="btn borde" id="bCodigo">Entrar con el código</button>`}
+          <button class="btn morado" id="bEntrar">Enviarme el código</button>
+          <div class="campo" style="margin-top:12px"><label for="codigo">Código que llegó al correo</label><input id="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Escriba aquí el código"></div>
+          <button class="btn borde" id="bCodigo">Entrar</button>
+          <details class="otra-entrada"><summary>Otra forma de entrar</summary>
+            <div class="campo"><label for="clave">Contraseña</label><input id="clave" type="password" autocomplete="current-password" placeholder="Contraseña de su usuario"></div>
+            <button class="btn borde" id="bClave">Entrar con contraseña</button></details>`}
       <h3>Aplicación</h3>
       ${eventoInstalar ? `<button class="opcion" id="bInstalar">${icoOp(ICO.instalar, "verde")}<span>Instalar la aplicación en este celular</span></button>` : ""}
       <a class="opcion" href="index.html">${icoOp(ICO.portada)}<span>Volver a la portada<small>Otros ingenios</small></span></a>
@@ -1144,7 +1144,7 @@
       const correo = $("#correo").value.trim();
       if (!correo) return toast("Escriba su correo");
       try { await Sync.iniciarSesion(correo); toast("Le enviamos un código al correo: escríbalo abajo, sin salir de esta página"); $("#codigo").focus(); }
-      catch (e) { toast(/rate|limit|seconds/i.test(e.message) ? "Ya se enviaron varios correos: espere unos minutos o entre con contraseña" : e.message); }
+      catch (e) { toast(/rate|limit|seconds/i.test(e.message) ? "Ya se enviaron varios códigos: espere unos minutos y vuelva a pedirlo" : e.message); }
     });
     const tras_entrar = async () => { toast("Sesión iniciada: sincronizando…"); setTimeout(pintarMas, 1500); };
     on("#bClave", async () => {

@@ -473,3 +473,6 @@ body.navegando .fabs { top: calc(var(--alto-cab) + 16px); }
 .labor-txt { display: grid; }
 .labor-txt b { font-size: 15px; }
 .labor-txt small { font-size: 12px; color: #6B6B6B; }
+.otra-entrada { margin-top: 14px; }
+.otra-entrada summary { color: #6B6B6B; font-size: 13px; text-align: center; cursor: pointer; padding: 6px; }
+.otra-entrada[open] summary { margin-bottom: 8px; }
