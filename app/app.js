@@ -1115,13 +1115,12 @@
           Para compartirlos entre el equipo siga la <a href="https://github.com/pracagro2-hash/rutas-muestreo-suelos/blob/main/docs/CONFIGURACION_SUPABASE.md" target="_blank" rel="noopener">guía de configuración</a>.</p>`
         : sesion ? `<p class="nota">Sesión iniciada: ${esc(sesion.user.email)}${Sync.autorizado ? "" : " — este correo no está autorizado; solicite acceso al coordinador."}</p>
           <button class="opcion" id="bSync">${icoOp(ICO.sync, "verde")}<span>Sincronizar ahora</span></button><button class="opcion" id="bSalir">${icoOp(ICO.salir)}<span>Cerrar sesión</span></button>`
-        : `<div class="campo"><label for="correo">Correo autorizado</label><input id="correo" type="email" inputmode="email" autocomplete="email" placeholder="nombre@empresa.com"></div>
-          <button class="btn morado" id="bEntrar">Enviarme el código</button>
-          <div class="campo" style="margin-top:12px"><label for="codigo">Código que llegó al correo</label><input id="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Escriba aquí el código"></div>
-          <button class="btn borde" id="bCodigo">Entrar</button>
-          <details class="otra-entrada"><summary>Otra forma de entrar</summary>
-            <div class="campo"><label for="clave">Contraseña</label><input id="clave" type="password" autocomplete="current-password" placeholder="Contraseña de su usuario"></div>
-            <button class="btn borde" id="bClave">Entrar con contraseña</button></details>`}
+        : `<form class="ingreso" id="fIngreso" autocomplete="on">
+            <p class="ingreso-tit">Iniciar sesión</p>
+            <div class="campo"><label for="correo">Correo</label><input id="correo" type="email" inputmode="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="nombre@cenicana.org"></div>
+            <div class="campo"><label for="clave">Contraseña</label><div class="clave-caja"><input id="clave" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Su contraseña"><button type="button" class="ver-clave" id="bVerClave">Ver</button></div></div>
+            <button type="submit" class="btn morado" id="bClave">Entrar</button>
+          </form>`}
       <h3>Aplicación</h3>
       ${eventoInstalar ? `<button class="opcion" id="bInstalar">${icoOp(ICO.instalar, "verde")}<span>Instalar la aplicación en este celular</span></button>` : ""}
       <a class="opcion" href="index.html">${icoOp(ICO.portada)}<span>Volver a la portada<small>Otros ingenios</small></span></a>
@@ -1140,23 +1139,15 @@
     });
     on("#bSync", () => Sync.sincronizar());
     on("#bSalir", async () => { await Sync.cerrarSesion(); pintarMas(); });
-    on("#bEntrar", async () => {
-      const correo = $("#correo").value.trim();
-      if (!correo) return toast("Escriba su correo");
-      try { await Sync.iniciarSesion(correo); toast("Le enviamos un código al correo: escríbalo abajo, sin salir de esta página"); $("#codigo").focus(); }
-      catch (e) { toast(/rate|limit|seconds/i.test(e.message) ? "Ya se enviaron varios códigos: espere unos minutos y vuelva a pedirlo" : e.message); }
-    });
     const tras_entrar = async () => { toast("Sesión iniciada: sincronizando…"); setTimeout(pintarMas, 1500); };
-    on("#bClave", async () => {
-      const correo = $("#correo").value.trim(), clave = $("#clave").value;
+    const fIngreso = $("#fIngreso");
+    if (fIngreso) fIngreso.onsubmit = async (ev) => {
+      ev.preventDefault();
+      const correo = $("#correo").value.trim().toLowerCase(), clave = $("#clave").value.trim();
       if (!correo || !clave) return toast("Escriba su correo y su contraseña");
       try { await Sync.entrarConContrasena(correo, clave); await tras_entrar(); } catch (e) { toast(e.message); }
-    });
-    on("#bCodigo", async () => {
-      const correo = $("#correo").value.trim(), codigo = $("#codigo").value.replace(/\D/g, "");
-      if (!correo || codigo.length < 6) return toast("Escriba su correo y el código que le llegó");
-      try { await Sync.verificarCodigo(correo, codigo); await tras_entrar(); } catch (e) { toast(e.message); }
-    });
+    };
+    on("#bVerClave", () => { const c = $("#clave"), v = c.type === "password"; c.type = v ? "text" : "password"; $("#bVerClave").textContent = v ? "Ocultar" : "Ver"; });
     pintarEstadoBase();
     on("#bMapaBase", async () => {
       if (!navigator.onLine) { toast("Necesita internet para descargar el mapa"); return; }

@@ -200,21 +200,18 @@
     if (el) contenedor = el;
     if (!contenedor || !document.body.contains(contenedor)) return;
     const ls = await deHoy();
-    const jornada = ls.find((l) => l.tipo === "jornada");
     const labores = ls.filter((l) => l.tipo === "labor" && l.ingenio === cfg.ing);
     const total = labores.reduce((s, l) => s + (l.fin ? l.duracion_s : (Date.now() - new Date(l.inicio)) / 1000), 0);
     contenedor.innerHTML = `
       <section class="ley-tarj bit-dia">
         <h4>Bitácora de hoy</h4>
-        <p class="bit-plan">${jornada ? `<b>Plan:</b> ${esc(jornada.labor)} <span>· inicio ${hora(jornada.inicio)}</span>` : "Sin plan registrado para hoy."}</p>
         ${labores.length ? `<table class="bit-tabla"><thead><tr><th>Labor</th><th>Inicio</th><th>Término</th><th>Duración</th></tr></thead><tbody>
           ${labores.map((l) => `<tr><td>${esc(l.labor)}${l.punto_id ? `<small>${esc(l.punto_id)}</small>` : ""}</td><td>${hora(l.inicio)}</td><td>${l.fin ? hora(l.fin) : "—"}</td><td>${l.fin ? duracion(l.duracion_s) : "en curso"}</td></tr>`).join("")}
           </tbody></table><p class="nota">Tiempo total: <b>${duracion(total)}</b></p>`
           : `<p class="nota">Aún no hay labores registradas hoy.</p>`}
-        <button class="btn borde" id="${jornada ? "bitCsv" : "bitAbrirDia"}">${jornada ? "Exportar bitácora (CSV)" : "Registrar plan del día"}</button>
+        ${labores.length ? `<button class="btn borde" id="bitCsv">Exportar bitácora (CSV)</button>` : ""}
       </section>`;
     const on = (s, f) => { const b = contenedor.querySelector(s); if (b) b.onclick = f; };
-    on("#bitAbrirDia", () => bienvenida(true));
     on("#bitCsv", exportarCsv);
   }
 
@@ -247,8 +244,7 @@
     async iniciar(opciones) {
       cfg = Object.assign(cfg, opciones || {});
       try { await pintarCronometro(); } catch (e) { console.warn("Bitácora:", e.message || e); }
-      setTimeout(() => { try { bienvenida(false); } catch (e) { console.warn("Bitácora:", e); } }, 700);
-      document.addEventListener("visibilitychange", () => { if (!document.hidden) { pintarCronometro(); bienvenida(false); } });
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) pintarCronometro(); });
     },
     preguntarLabor, finalizarLabor, pintarResumen, bienvenida, botonPunto,
     activa,
