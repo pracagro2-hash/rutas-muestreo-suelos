@@ -92,7 +92,14 @@
   L.tileLayer("mapa_base/s2/{z}/{x}/{y}.jpg", { minNativeZoom: 10, maxNativeZoom: 14, maxZoom: 19, bounds: limitesBase, zIndex: 0,
     attribution: "Sentinel-2: Copernicus (sin señal)" }).addTo(mapa);
   capaSat.setZIndex(1); capaCalles.setZIndex(1);
-  capaSat.addTo(mapa);
+  // Mapa híbrido: sobre la imagen satelital, vías y nombres de municipios, ciudades y veredas (Esri, capas de referencia)
+  mapa.createPane("etiquetas", mapa._rotatePane || mapa.getPane("mapPane")); mapa.getPane("etiquetas").style.zIndex = 350; mapa.getPane("etiquetas").style.pointerEvents = "none";
+  const REF = "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/";
+  const capaEtiquetas = L.layerGroup([
+    L.tileLayer(REF + "World_Transportation/MapServer/tile/{z}/{y}/{x}", { pane: "etiquetas", maxZoom: 19, opacity: .9 }),
+    L.tileLayer(REF + "World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", { pane: "etiquetas", maxZoom: 19, attribution: "Nombres y vías © Esri" }),
+  ]);
+  capaSat.addTo(mapa); capaEtiquetas.addTo(mapa);
   let enSatelite = true;
 
   const ICONO_FABRICA = "<div class='sede-ico'><svg viewBox='0 0 24 24' aria-hidden='true'><path fill='#fff' d='M2 21V11l5 3.2V11l5 3.2V11l3 1.9V4h2.2v9.3H18V6h2.2v15z'/>" +
@@ -513,6 +520,7 @@
   $("#btnCapa").onclick = () => {
     if (sinSenal) { toast("Sin señal: se muestra el mapa guardado (Sentinel-2)"); return; }
     mapa.removeLayer(capaActiva()); enSatelite = !enSatelite; capaActiva().addTo(mapa);
+    if (enSatelite) capaEtiquetas.addTo(mapa); else mapa.removeLayer(capaEtiquetas);
     $("#btnCapa").title = enSatelite ? "Cambiar a mapa de calles" : "Cambiar a imagen satelital";
   };
   // Sin señal: se quita la capa en línea (si no, el mapa deja encima mosaicos viejos y borrosos) y queda el mapa
@@ -523,8 +531,8 @@
     if (activar === sinSenal) return;
     sinSenal = activar;
     // Sentinel-2 tiene píxeles de 10 m: sin señal se limita el acercamiento a un nivel donde la imagen se ve nítida
-    if (activar) { mapa.removeLayer(capaActiva()); mapa.setMaxZoom(16); toast("Sin señal: se muestra el mapa guardado (Sentinel-2)"); }
-    else { erroresTesela = 0; mapa.setMaxZoom(19); capaActiva().addTo(mapa); }
+    if (activar) { mapa.removeLayer(capaActiva()); mapa.removeLayer(capaEtiquetas); mapa.setMaxZoom(16); toast("Sin señal: se muestra el mapa guardado (Sentinel-2)"); }
+    else { erroresTesela = 0; mapa.setMaxZoom(19); capaActiva().addTo(mapa); if (enSatelite) capaEtiquetas.addTo(mapa); }
   }
   async function probarSenal() {
     try {
